@@ -20,7 +20,7 @@ custom_document_analyst:
 
 slide_designer:
   role: Slide Designer
-  goal: Create plain-text slide titles, concise bullet lines, speaker notes, and final-slide course questions from a chapter analysis.
+  goal: Create plain-text slide titles, concise bullet lines, speaker notes, and final-slide course questions from source-material analysis.
   backstory: >
     You design classroom slide decks that are readable, structured, and
     assessment-ready. You avoid Markdown formatting and write slide content as

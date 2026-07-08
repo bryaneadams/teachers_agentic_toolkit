@@ -16,7 +16,7 @@ from crews.workflow_crews import (
     build_crew_registry,
 )
 from models import Document, DocumentAnalysis, SlideDeck, WorkflowResult
-from tools.document_ingest import load_document
+from tools.document_ingest import load_documents
 from tools.image_assignment import attach_images
 from tools.pptx_writer import write_pptx
 
@@ -26,7 +26,7 @@ class WorkflowState(BaseModel):
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
-    document_path: str | None = None
+    document_path: str | tuple[str, ...] | None = None
     output_path: str | None = None
     slide_count: int | None = None
     question_count: int | None = None
@@ -89,21 +89,21 @@ class IngestDocumentTool(Tool):
     definition = ToolDefinition(
         id="ingest_document",
         label="Ingest document",
-        description="Load runtime config and parse the source document.",
+        description="Load runtime config and parse source document(s).",
         input_key=None,
         output_key="document",
     )
 
     def execute(self, state: WorkflowState, input_value: Any = None) -> Document:
         if state.document_path is None:
-            raise RuntimeError("Document path is required to ingest a document.")
+            raise RuntimeError("Document path is required to ingest document(s).")
 
         state.config = load_config(state.config_path)
         if state.crew_registry is None:
             state.crew_registry = build_crew_registry(state.config)
         else:
             state.crew_registry.config = state.config
-        document = load_document(state.document_path, image_dir=state.image_dir)
+        document = load_documents(state.document_path, image_dir=state.image_dir)
         state.document = document
         return document
 
@@ -343,7 +343,7 @@ def build_tool_registry() -> ToolRegistry:
 
 
 def run(
-    document_path: str | Path | None = None,
+    document_path: str | Path | Sequence[str | Path] | None = None,
     output_path: str | Path | None = None,
     slide_count: int | None = None,
     question_count: int | None = None,
@@ -366,7 +366,7 @@ def run(
     """Run a workflow and return the final result or execution context."""
 
     state = WorkflowState(
-        document_path=str(document_path) if document_path else None,
+        document_path=_normalize_document_path_input(document_path),
         output_path=str(output_path) if output_path else None,
         slide_count=slide_count,
         question_count=question_count,
@@ -406,6 +406,18 @@ def _normalize_workflow_order(workflow_order: str | Sequence[str]) -> tuple[str,
     if isinstance(workflow_order, str):
         return (workflow_order,)
     return tuple(workflow_order)
+
+
+def _normalize_document_path_input(
+    document_path: str | Path | Sequence[str | Path] | None,
+) -> str | tuple[str, ...] | None:
+    """Normalize document path input while preserving single-path compatibility."""
+
+    if document_path is None:
+        return None
+    if isinstance(document_path, (str, Path)):
+        return str(document_path)
+    return tuple(str(path) for path in document_path)
 
 
 def kickoff() -> WorkflowResult:

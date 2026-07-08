@@ -196,6 +196,24 @@ result = run(
 )
 ```
 
+Multi-document slide deck workflow:
+
+```python
+from main import run
+
+result = run(
+    document_path=(
+        "path/to/textbook_chapter.pdf",
+        "path/to/lesson_objectives.md",
+    ),
+    output_path="out/deck.pptx",
+    slide_count=6,
+    question_count=3,
+)
+```
+
+When multiple paths are provided, ingestion combines them into one labeled source-material document. Downstream tools still consume the same `document` context key, so existing workflows and crew selections continue to work.
+
 Custom ordered tool workflow:
 
 ```python

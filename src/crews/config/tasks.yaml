@@ -18,9 +18,9 @@ analyze_document:
       "cautions": ["string"]
     }}
 
-    Chapter title: {document_title}
+    Source material title: {document_title}
 
-    Chapter text:
+    Source material text:
     {document_text}
   expected_output: Strict JSON matching the requested schema.
 
@@ -59,10 +59,10 @@ create_slide_plan:
       ]
     }}
 
-    Chapter title: {document_title}
-    Chapter analysis:
+    Source material title: {document_title}
+    Source material analysis:
     {document_analysis}
 
-    Chapter text:
+    Source material text:
     {document_text}
   expected_output: Strict JSON matching the requested schema.

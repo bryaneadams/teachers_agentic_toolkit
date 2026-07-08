@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Sequence
 
 from errors import InputValidationError
 from models import DocumentImage, Document
@@ -50,6 +50,61 @@ def load_document(
     if image_dir is not None:
         images.extend(_images_from_directory(Path(image_dir)))
     return Document(title=title, text=text, images=tuple(dict.fromkeys(images)))
+
+
+def load_documents(
+    document_paths: str | Path | Sequence[str | Path],
+    image_dir: str | Path | None = None,
+) -> Document:
+    """Load one or more documents into a single downstream document.
+
+    The workflow still consumes one `Document`; when multiple source files are
+    provided, their text is combined into labeled sections so analysis and slide
+    planning can account for all materials together.
+    """
+    paths = _normalize_document_paths(document_paths)
+    if len(paths) == 1:
+        return load_document(paths[0], image_dir=image_dir)
+
+    documents = tuple(load_document(path) for path in paths)
+    images: list[DocumentImage] = []
+    for document in documents:
+        images.extend(document.images)
+    if image_dir is not None:
+        images.extend(_images_from_directory(Path(image_dir)))
+
+    return Document(
+        title=_combined_title(documents),
+        text=_combined_text(documents),
+        images=tuple(dict.fromkeys(images)),
+    )
+
+
+def _normalize_document_paths(
+    document_paths: str | Path | Sequence[str | Path],
+) -> tuple[str | Path, ...]:
+    if isinstance(document_paths, (str, Path)):
+        paths = (document_paths,)
+    else:
+        paths = tuple(document_paths)
+
+    if not paths:
+        raise InputValidationError("At least one document path is required.")
+    return paths
+
+
+def _combined_title(documents: Sequence[Document]) -> str:
+    titles = [document.title for document in documents]
+    return f"Combined source materials: {'; '.join(titles)}"
+
+
+def _combined_text(documents: Sequence[Document]) -> str:
+    sections = []
+    for index, document in enumerate(documents, start=1):
+        sections.append(
+            f"# Source {index}: {document.title}\n\n{document.text.strip()}"
+        )
+    return "\n\n".join(sections).strip()
 
 
 def _load_text_document(path: Path) -> Document:
